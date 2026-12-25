@@ -6,27 +6,26 @@ hulled into one convex solid.  A cap and a hanging loop sit on top.  Flat
 bottom at z = 0, no overhangs, so it prints without supports.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python ornaments.py             # all designs
-    ../millipod/python/.venv/bin/python ornaments.py brilliant   # one design
-    ../millipod/python/.venv/bin/python ornaments.py --size 22   # total height, mm
+    ../.venv/bin/python ornaments.py             # all designs
+    ../.venv/bin/python ornaments.py brilliant   # one design
+    ../.venv/bin/python ornaments.py --size 22   # total height, mm
 
 Writes out/ornament_<name>.stl, out/ornaments_all.stl and previews.
 Designs are drawn 24 mm tall (loop included) and scaled in X/Y only.
 """
 import argparse
-import math
 import os
+import sys
 
-import numpy as np
 import manifold3d as mf
 import trimesh
-from shapely.geometry import Polygon, Point
+from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
-from snowflakes import render
-from trees import to_trimesh
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import ngon, stacked, to_trimesh, render
+
 OUT = os.path.join(HERE, "out")
 BASE_SIZE = 24.0
 
@@ -39,17 +38,6 @@ P = dict(
     band_rise=1.0,   # how far stripes stand proud of the ball, mm
     min_gap=0.8,
 )
-
-
-def ngon(n, r, rot=0.0, c=(0.0, 0.0)):
-    return [(c[0] + r * math.cos(math.radians(rot + 360 * k / n)),
-             c[1] + r * math.sin(math.radians(rot + 360 * k / n))) for k in range(n)]
-
-
-def stacked(levels):
-    """levels: [(polygon [(x, y)...], z), ...] -> convex hull solid."""
-    pts = [(x, y, z) for poly, z in levels for x, y in poly]
-    return mf.Manifold.hull_points(np.array(pts, float))
 
 
 # ---- ball shapes (centred at the origin, radius r) ---------------------------

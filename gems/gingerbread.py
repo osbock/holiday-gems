@@ -17,29 +17,29 @@ Two ways to get the colours:
                  object with two parts (--tools BROWN,WHITE), the icing cut
                  out of the cookie and filling the cuts.  Adds the hanging
                  ring on top of the head and is thinner (EARRING_Z) to keep
-                 it light.  Writes out/gingerbread_earring.3mf and .png.
+                 it light.  Writes earrings/out/gingerbread_earring.3mf and .png.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python gingerbread.py               # gem, 38 mm tall
-    ../millipod/python/.venv/bin/python gingerbread.py --earring     # 3MF, 38 mm with ring
-    ../millipod/python/.venv/bin/python gingerbread.py --size 36     # cookie height, mm
+    ../.venv/bin/python gingerbread.py               # gem, 38 mm tall
+    ../.venv/bin/python gingerbread.py --earring     # 3MF, 38 mm with ring
+    ../.venv/bin/python gingerbread.py --size 36     # cookie height, mm
 """
 import argparse
 import math
 import os
+import sys
 
 import numpy as np
 import manifold3d as mf
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 
-from snowflakes import render
-from trees import to_trimesh
-from ornaments import ngon, stacked
-from santa import write_3mf, ring
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import ngon, stacked, to_trimesh, ring, write_3mf, render
+
 OUT = os.path.join(HERE, "out")
+EARRING_OUT = os.path.join(HERE, "..", "earrings", "out")
 
 BASE_H = 38.0          # drawn cookie height, mm
 GEM_SIZE = 38.0        # default gem height (cookie only)
@@ -196,12 +196,12 @@ def main_earring(args):
     print(f"gingerbread_earring {ex[0]:5.1f} x {ex[1]:5.1f} x {ex[2]:4.1f} mm  "
           f"brown: watertight={bm.is_watertight} vol={bm.volume:4.0f} mm3, "
           f"white: watertight={wm.is_watertight} vol={wm.volume:4.0f} mm3")
-    write_3mf(os.path.join(OUT, "gingerbread_earring.3mf"),
+    write_3mf(os.path.join(EARRING_OUT, "gingerbread_earring.3mf"),
               [(bm, "brown cookie", brown_tool), (wm, "white icing", white_tool)],
               "gingerbread_earring")
     face_rgb = np.r_[np.tile([0.55, 0.32, 0.14], (len(bm.faces), 1)),
                      np.tile([0.96, 0.96, 0.94], (len(wm.faces), 1))]
-    render(both, os.path.join(OUT, "gingerbread_earring.png"),
+    render(both, os.path.join(EARRING_OUT, "gingerbread_earring.png"),
            f"gingerbread earring  {ex[0]:.1f} x {ex[1]:.1f} x {ex[2]:.1f} mm  "
            f"(brown tool {brown_tool}, white tool {white_tool})", face_rgb=face_rgb)
 
@@ -214,7 +214,7 @@ def main():
                     help="through-colour 3MF with a hanging ring")
     ap.add_argument("--tools", default="1,2", help="filaments for brown,white (--earring)")
     args = ap.parse_args()
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(EARRING_OUT if args.earring else OUT, exist_ok=True)
     if args.size is None:
         args.size = EARRING_SIZE if args.earring else GEM_SIZE
     (main_earring if args.earring else main_gem)(args)

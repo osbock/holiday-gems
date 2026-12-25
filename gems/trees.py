@@ -6,9 +6,9 @@ ridge.  Tiers ridge up the middle of the tree; the star is five pointed arms.
 Pieces are unioned with manifold3d; flat bottom at z = 0, no overhangs.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python trees.py             # all designs
-    ../millipod/python/.venv/bin/python trees.py classic     # one design
-    ../millipod/python/.venv/bin/python trees.py --size 22   # height, mm
+    ../.venv/bin/python trees.py             # all designs
+    ../.venv/bin/python trees.py classic     # one design
+    ../.venv/bin/python trees.py --size 22   # height, mm
 
 Writes out/tree_<name>.stl, out/trees_all.stl and out/tree_<name>.png.
 Designs are drawn for a 24 mm tall tree (star included) and scaled in X/Y;
@@ -17,6 +17,7 @@ heights stay the same so the facets keep their look at any size.
 import argparse
 import math
 import os
+import sys
 
 import numpy as np
 import manifold3d as mf
@@ -24,9 +25,10 @@ import trimesh
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
-from snowflakes import render
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import to_trimesh, render
+
 OUT = os.path.join(HERE, "out")
 BASE_SIZE = 24.0       # mm, height the designs are drawn at
 
@@ -124,12 +126,6 @@ def scale_pieces(pieces, k):
 def hull(outline, ridge):
     pts = [(x, y, z) for x, y in outline for z in (0.0, P["wall"])] + list(ridge)
     return mf.Manifold.hull_points(np.array(pts, float))
-
-
-def to_trimesh(solid):
-    m = solid.simplify(0.002).to_mesh()
-    return trimesh.Trimesh(np.asarray(m.vert_properties)[:, :3],
-                           np.asarray(m.tri_verts), process=False)
 
 
 def bead(x, y, surface_z):

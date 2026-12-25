@@ -1,4 +1,4 @@
-"""Faceted snowflake "gems", about the size of Heart/heart-resized.stl (20 x 17 x 5 mm).
+"""Faceted snowflake "gems", about 22 mm across.
 
 Every stroke of a snowflake (arm, branch, ring edge) is a convex faceted bar:
 vertical walls at the bottom, two sloped facets meeting in a sharp ridge on top,
@@ -7,20 +7,21 @@ so the whole piece reads like a cut crystal.  Bars are unioned with manifold3d,
 flat bottom at z = 0, no overhangs, so it prints without supports.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python snowflakes.py            # all designs
-    ../millipod/python/.venv/bin/python snowflakes.py classic    # one design
-    ../millipod/python/.venv/bin/python snowflakes.py --size 25  # tip-to-tip mm
-    ../millipod/python/.venv/bin/python snowflakes.py --earring  # classic + plate
+    ../.venv/bin/python snowflakes.py            # all designs
+    ../.venv/bin/python snowflakes.py classic    # one design
+    ../.venv/bin/python snowflakes.py --size 25  # tip-to-tip mm
+    ../.venv/bin/python snowflakes.py --earring  # classic + plate
 
 Writes out/snowflake_<name>.stl, out/snowflakes_all.stl (all of them on one
 plate) and out/snowflake_<name>.png previews.  --earring adds a ring for a jump
 ring on the tip of one of the long arms and writes out/snowflake_<name>_earring.*
-and out/snowflake_earrings_all.stl instead; with no names it does the designs
+and earrings/out/snowflake_earrings_all.stl instead; with no names it does the designs
 in EARRING.  The ring keeps its size when --size changes.
 """
 import argparse
 import math
 import os
+import sys
 
 import numpy as np
 import shapely
@@ -30,7 +31,11 @@ from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import render
+
 OUT = os.path.join(HERE, "out")
+EARRING_OUT = os.path.join(HERE, "..", "earrings", "out")
 
 # ---- print parameters (0.4 mm nozzle) -------------------------------------
 P = dict(
@@ -229,35 +234,6 @@ def narrow_notch(strokes, extra_fp=()):
     return max((p.area for p in getattr(filled, "geoms", [filled])), default=0.0)
 
 
-def render(mesh, path, title, rgb=(0.55, 0.75, 0.95), face_rgb=None):
-    """face_rgb: optional (n_faces, 3) array of per-face colours."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-
-    fig = plt.figure(figsize=(8, 4), dpi=110)
-    light = np.array([-0.4, -0.5, 0.8])
-    light /= np.linalg.norm(light)
-    shade = 0.35 + 0.65 * np.clip(mesh.face_normals @ light, 0, 1)
-    base = np.asarray(face_rgb) if face_rgb is not None else np.tile(rgb, (len(shade), 1))
-    colors = np.c_[base * shade[:, None], np.ones_like(shade)]
-    tris = mesh.triangles - np.r_[mesh.bounds.mean(axis=0)[:2], 0]  # centre in xy
-    for i, (elev, azim) in enumerate(((90, -90), (35, -60))):
-        ax = fig.add_subplot(1, 2, i + 1, projection="3d")
-        ax.add_collection3d(Poly3DCollection(tris, facecolors=colors,
-                                             edgecolor="none"))
-        r = mesh.extents.max() / 2
-        ax.set_xlim(-r, r); ax.set_ylim(-r, r); ax.set_zlim(-r / 2, r / 2)
-        ax.set_box_aspect((1, 1, 0.5))
-        ax.view_init(elev, azim)
-        ax.set_axis_off()
-    fig.suptitle(title)
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*", help=" ".join(DESIGNS))
@@ -269,7 +245,8 @@ def main():
     names = args.names or list(EARRING if args.earring else DESIGNS)
     tag = "_earring" if args.earring else ""
     R = args.size / 2 - P["width"] * 0.45   # pointed tip pokes out by this much
-    os.makedirs(OUT, exist_ok=True)
+    out = EARRING_OUT if args.earring else OUT
+    os.makedirs(out, exist_ok=True)
 
     meshes = []
     for name in names:
@@ -291,9 +268,9 @@ def main():
               f"watertight={mesh.is_watertight}  vol={mesh.volume:5.0f} mm3  "
               f"worst notch={notch:.2f} mm2" + ("  <-- tight spot" if notch > 0.2 else "")
               + (f"  ring opening {opening:.2f} mm" if opening is not None else ""))
-        mesh.export(os.path.join(OUT, f"snowflake_{name}{tag}.stl"))
+        mesh.export(os.path.join(out, f"snowflake_{name}{tag}.stl"))
         if not args.no_png:
-            render(mesh, os.path.join(OUT, f"snowflake_{name}{tag}.png"),
+            render(mesh, os.path.join(out, f"snowflake_{name}{tag}.png"),
                    f"{name}{' earring' if tag else ''}  {ex[0]:.1f} x {ex[1]:.1f} x {ex[2]:.1f} mm")
         meshes.append(mesh)
 
@@ -302,7 +279,7 @@ def main():
         placed = [m.copy().apply_translation(((i % 3) * step, -(i // 3) * step, 0))
                   for i, m in enumerate(meshes)]
         trimesh.util.concatenate(placed).export(os.path.join(
-            OUT, "snowflake_earrings_all.stl" if tag else "snowflakes_all.stl"))
+            out, "snowflake_earrings_all.stl" if tag else "snowflakes_all.stl"))
 
 
 if __name__ == "__main__":

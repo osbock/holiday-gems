@@ -17,9 +17,9 @@ above GARLAND_TOP colours every top surface right.  Only the sides of the
 sprinkles show a thin white band.  No ring: this is the gem.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python treecake_gem.py              # 30 mm tall
-    ../millipod/python/.venv/bin/python treecake_gem.py --size 26    # tree height, mm
-    ../millipod/python/.venv/bin/python treecake_gem.py --parts      # thin, colours through
+    ../.venv/bin/python treecake_gem.py              # 30 mm tall
+    ../.venv/bin/python treecake_gem.py --size 26    # tree height, mm
+    ../.venv/bin/python treecake_gem.py --parts      # thin, colours through
 
 --parts makes a thinner version (heights scaled by THIN_Z), all green up to
 THIN_COLOUR_FROM and the garland and sprinkles cut out of the tree above it, as one
@@ -32,6 +32,7 @@ the U1 profile.
 import argparse
 import math
 import os
+import sys
 import random
 
 import numpy as np
@@ -39,13 +40,10 @@ import manifold3d as mf
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
 
-from snowflakes import render
-from trees import to_trimesh
-from ornaments import stacked
-from treecake import SIDE, section
-from santa import write_3mf
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import SIDE, stacked, section, to_trimesh, write_3mf, render
+
 OUT = os.path.join(HERE, "out")
 
 SIZE = 30.0            # tree height, mm

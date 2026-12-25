@@ -9,10 +9,10 @@ All print face up without supports.  The gem at the top has a hole for a hook
 or thread.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python snowflake_ornament.py                 # beaded, 100 mm
-    ../millipod/python/.venv/bin/python snowflake_ornament.py --design lace
-    ../millipod/python/.venv/bin/python snowflake_ornament.py --size 80       # mm
-    ../millipod/python/.venv/bin/python snowflake_ornament.py --frame v       # V-sided frame
+    ../.venv/bin/python snowflake_ornament.py                 # beaded, 100 mm
+    ../.venv/bin/python snowflake_ornament.py --design lace
+    ../.venv/bin/python snowflake_ornament.py --size 80       # mm
+    ../.venv/bin/python snowflake_ornament.py --frame v       # V-sided frame
 
 --size scales the outline, bars and beads; the hole and the heights stay put,
 and no bar goes under 1.25 mm.
@@ -21,6 +21,7 @@ Writes out/snowflake_ornament[_DESIGN][_v][_SIZEmm].stl and .png.
 import argparse
 import math
 import os
+import sys
 
 import numpy as np
 import manifold3d as mf
@@ -28,11 +29,10 @@ from shapely.affinity import scale
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from ornaments import ngon, stacked
-from snowflakes import render
-from trees import to_trimesh
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import ngon, stacked, to_trimesh, render
+
 OUT = os.path.join(HERE, "out")
 
 SIZE = 100.0           # tip to tip along the hanging axis, mm

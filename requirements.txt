@@ -1,0 +1,6 @@
+manifold3d>=3.5
+matplotlib
+networkx
+numpy
+shapely>=2
+trimesh

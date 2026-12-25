@@ -7,9 +7,9 @@ vertical prisms cut out of it, so every colour runs from the bed to the top
 and the three bodies meet side by side: no supports, no layer changes.
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python treecake.py
-    ../millipod/python/.venv/bin/python treecake.py --height 30    # overall, mm
-    ../millipod/python/.venv/bin/python treecake.py --tools 2,3,4  # white,red,green
+    ../.venv/bin/python treecake.py
+    ../.venv/bin/python treecake.py --height 30    # overall, mm
+    ../.venv/bin/python treecake.py --tools 2,3,4  # white,red,green
 
 Writes out/treecake_earring.3mf (one OrcaSlicer object, three parts set to
 filaments) and out/treecake_earring.png (preview).
@@ -17,21 +17,19 @@ filaments) and out/treecake_earring.png (preview).
 import argparse
 import math
 import os
+import sys
 import random
 
 import numpy as np
 import manifold3d as mf
 from shapely.geometry import Polygon, LineString
-from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely import affinity
 
-from snowflakes import render
-from trees import to_trimesh
-from santa import write_3mf, RING_R, HOLE_R, RING_Z, RING_BEVEL
-from ornaments import ngon, stacked
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import SIDE, RING_R, HOLE_R, RING_Z, RING_BEVEL, ngon, stacked, section, to_trimesh, write_3mf, render
+
 OUT = os.path.join(HERE, "out")
 
 HEIGHT = 30.0          # overall, ring included, mm
@@ -39,14 +37,6 @@ THICK = 2.4            # slab thickness, mm
 CHAMFER = 0.4          # bevel round the top edge, mm
 ROUND_OUT = 1.0        # rounding of the tier tips and the top, mm
 ROUND_IN = 0.6         # rounding inside the notches between tiers, mm
-# right half of the outline, as fractions of the tree height (y = 0 at the
-# trunk's foot): trunk, then four tiers, each tier's lower corner sticking out
-# past the top of the tier below and dipping slightly, like the cake.
-SIDE = [(0.13, 0.0), (0.13, 0.07),
-        (0.43, 0.05), (0.245, 0.29),
-        (0.36, 0.26), (0.185, 0.50),
-        (0.29, 0.47), (0.125, 0.70),
-        (0.22, 0.67), (0.0, 1.0)]
 STRIPES = 5            # rows of red drizzle
 STRIPE_W = 1.2         # drizzle width, mm (3 nozzle widths)
 WAVES = 1.5            # wave periods across a row
@@ -66,13 +56,6 @@ def tree_outline(h):
     p = p.buffer(-ROUND_OUT, resolution=12).buffer(ROUND_OUT, resolution=12)
     x0, y0, x1, y1 = p.bounds
     return affinity.scale(p, 1.0, h / (y1 - y0), origin=(0, y0)).buffer(0)
-
-
-def section(p):
-    """shapely polygon -> manifold CrossSection (counter-clockwise outer)."""
-    p = orient(p, 1.0)
-    return mf.CrossSection([list(p.exterior.coords)[:-1]]
-                           + [list(i.coords)[:-1] for i in p.interiors])
 
 
 def slab(poly):

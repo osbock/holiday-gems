@@ -13,9 +13,9 @@ Designs:
     modern   straight bar on a stepped stand
 
 Usage (from this folder):
-    ../millipod/python/.venv/bin/python menorah.py             # all designs
-    ../millipod/python/.venv/bin/python menorah.py classic     # one design
-    ../millipod/python/.venv/bin/python menorah.py --size 24   # width, mm
+    ../.venv/bin/python menorah.py             # all designs
+    ../.venv/bin/python menorah.py classic     # one design
+    ../.venv/bin/python menorah.py --size 24   # width, mm
 
 Writes out/menorah_<name>.stl/.png and out/menorahs_all.stl.  Designs are
 drawn 25 mm wide and scaled in X/Y only.
@@ -23,6 +23,7 @@ drawn 25 mm wide and scaled in X/Y only.
 import argparse
 import math
 import os
+import sys
 
 import numpy as np
 import manifold3d as mf
@@ -30,11 +31,10 @@ import trimesh
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
 
-from snowflakes import render
-from trees import to_trimesh
-from ornaments import ngon, stacked
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))   # gemlib.py is one folder up
+from gemlib import ngon, stacked, to_trimesh, render
+
 OUT = os.path.join(HERE, "out")
 BASE_WIDTH = 25.0
 
